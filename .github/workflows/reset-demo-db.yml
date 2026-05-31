@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
 
   schedule:
-    # Ejecuta el reset a las 06:00 UTC cada 4 días del calendario.
-    - cron: "0 6 */4 * *"
+    # Ejecuta el reset diariamente.
+     - cron: "0 6 * * *"
 
 jobs:
   reset-demo-db:

@@ -58,13 +58,14 @@ function dateDaysAgo(days: number, hour = 10, minute = 0): Date {
 }
 
 // Borra datos existentes para dejar la demo en un estado limpio.
-// El orden importa por las relaciones:
-// primero notes, después leads, después clients/users.
+// Usamos TRUNCATE en vez de deleteMany porque:
+// - Borra todas las filas de forma directa.
+// - RESTART IDENTITY hace que los IDs vuelvan a empezar desde 1.
+// - CASCADE respeta las relaciones entre tablas y evita errores por foreign keys.
 async function clearDatabase(): Promise<void> {
-  await prisma.note.deleteMany();
-  await prisma.lead.deleteMany();
-  await prisma.client.deleteMany();
-  await prisma.user.deleteMany();
+  await prisma.$executeRaw`
+    TRUNCATE TABLE "Note", "Lead", "Client", "User" RESTART IDENTITY CASCADE
+  `;
 }
 
 // Crea el usuario demo que se usará para iniciar sesión.
@@ -640,12 +641,23 @@ async function seedClients(): Promise<Map<string, number>> {
 }
 
 // Crea leads y devuelve un mapa por email para crear notas después.
-async function seedLeads(clientIdsByKey: Map<string, number>): Promise<Map<string, number>> {
+async function seedLeads(
+  clientIdsByKey: Map<string, number>
+): Promise<Map<string, number>> {
   const leadIdsByEmail = new Map<string, number>();
 
   for (let index = 0; index < demoLeads.length; index++) {
     const lead = demoLeads[index];
-    const createdAt = dateDaysAgo(lead.daysAgo, 10 + (index % 7), (index * 7) % 60);
+
+    if (!lead) {
+      continue;
+    }
+
+    const createdAt = dateDaysAgo(
+      lead.daysAgo,
+      10 + (index % 7),
+      (index * 7) % 60
+    );
 
     const clientId = lead.clientKey
       ? clientIdsByKey.get(lead.clientKey)
@@ -661,7 +673,7 @@ async function seedLeads(clientIdsByKey: Map<string, number>): Promise<Map<strin
         status: lead.status,
         createdAt,
         updatedAt: createdAt,
-        ...(clientId ? { clientId } : {}),
+        ...(clientId !== undefined ? { clientId } : {}),
       },
     });
 
@@ -672,16 +684,28 @@ async function seedLeads(clientIdsByKey: Map<string, number>): Promise<Map<strin
 }
 
 // Crea notas internas para algunos leads.
-async function seedNotes(userId: number, leadIdsByEmail: Map<string, number>): Promise<void> {
+async function seedNotes(
+  userId: number,
+  leadIdsByEmail: Map<string, number>
+): Promise<void> {
   for (let index = 0; index < demoNotes.length; index++) {
     const note = demoNotes[index];
+
+    if (!note) {
+      continue;
+    }
+
     const leadId = leadIdsByEmail.get(note.leadEmail);
 
     if (!leadId) {
       continue;
     }
 
-    const createdAt = dateDaysAgo(note.daysAgo, 15 + (index % 5), (index * 9) % 60);
+    const createdAt = dateDaysAgo(
+      note.daysAgo,
+      15 + (index % 5),
+      (index * 9) % 60
+    );
 
     await prisma.note.create({
       data: {
