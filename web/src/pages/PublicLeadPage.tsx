@@ -150,8 +150,11 @@ export function PublicLeadPage() {
           <label>
             Teléfono
             <input
+              inputMode="tel"
               value={phone}
-              onChange={(event) => setPhone(event.target.value)}
+              onChange={(event) =>
+                setPhone(event.target.value.replace(/[^0-9+\s().-]/g, ""))
+              }
               placeholder="+54 11 1234-5678"
             />
           </label>
