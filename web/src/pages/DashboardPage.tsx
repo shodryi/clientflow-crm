@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { DashboardBar } from "../components/dashboard/DashboardBar";
+import { DashboardPanel } from "../components/dashboard/DashboardPanel";
 import { ApiError, apiRequest } from "../lib/api";
 import { getSourceLabel, getStatusLabel } from "../lib/labels";
 import type { DashboardStats } from "../types/dashboard";
@@ -72,8 +74,8 @@ export function DashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="page">
-        <article className="card">
+      <div className="dashboard">
+        <article className="dashboard-panel dashboard-message" role="status">
           <p>Cargando estadísticas del dashboard...</p>
         </article>
       </div>
@@ -82,8 +84,8 @@ export function DashboardPage() {
 
   if (error) {
     return (
-      <div className="page">
-        <article className="error-box">
+      <div className="dashboard">
+        <article className="error-box dashboard-error" role="alert">
           <h3>No se pudo cargar el dashboard</h3>
           <p>{error}</p>
         </article>
@@ -93,8 +95,8 @@ export function DashboardPage() {
 
   if (!stats) {
     return (
-      <div className="page">
-        <article className="card">
+      <div className="dashboard">
+        <article className="dashboard-panel dashboard-message">
           <p>No hay estadísticas disponibles.</p>
         </article>
       </div>
@@ -102,153 +104,86 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <div>
-          <p className="eyebrow">Panel</p>
-          <h2>Resumen general</h2>
+    <div className="dashboard">
+      <header className="dashboard-heading">
+        <h1>Resumen general</h1>
+      </header>
+
+      <dl className="dashboard-metrics" aria-label="Métricas generales">
+        <div className="dashboard-stat">
+          <dt>Leads totales</dt>
+          <dd className="dashboard-stat-value">{stats.totals.leads}</dd>
+          <dd className="dashboard-stat-description">Contactos recibidos desde formularios.</dd>
         </div>
+
+        <div className="dashboard-stat">
+          <dt>Clientes totales</dt>
+          <dd className="dashboard-stat-value">{stats.totals.clients}</dd>
+          <dd className="dashboard-stat-description">Clientes cargados en el CRM.</dd>
+        </div>
+
+        <div className="dashboard-stat">
+          <dt>Notas totales</dt>
+          <dd className="dashboard-stat-value">{stats.totals.notes}</dd>
+          <dd className="dashboard-stat-description">Notas internas creadas por usuarios.</dd>
+        </div>
+
+        <div className="dashboard-stat">
+          <dt>Tasa de conversión</dt>
+          <dd className="dashboard-stat-value">{formatPercent(stats.performance.conversionRate)}</dd>
+          <dd className="dashboard-stat-description">Leads cerrados sobre el total.</dd>
+        </div>
+      </dl>
+
+      <div className="dashboard-row dashboard-row--overview">
+        <DashboardPanel id="activity-title" title="Actividad">
+          <dl className="dashboard-activity">
+            <div><dt>Leads creados hoy</dt><dd>{stats.activity.leadsCreatedToday}</dd></div>
+            <div><dt>Leads creados este mes</dt><dd>{stats.activity.leadsCreatedThisMonth}</dd></div>
+            <div><dt>Leads cerrados</dt><dd>{stats.performance.closedLeads}</dd></div>
+            <div><dt>Leads perdidos</dt><dd>{stats.performance.lostLeads}</dd></div>
+            <div><dt>Tasa de pérdida</dt><dd>{formatPercent(stats.performance.lostRate)}</dd></div>
+          </dl>
+        </DashboardPanel>
+
+        <DashboardPanel id="status-title" title="Leads por estado">
+          <div className="dashboard-bars">
+            {stats.leadsByStatus.map((item) => (
+              <DashboardBar
+                key={item.status}
+                label={getStatusLabel(item.status)}
+                count={item.count}
+                width={getBarWidth(item.count, maxStatusCount)}
+                status={item.status}
+              />
+            ))}
+          </div>
+        </DashboardPanel>
       </div>
 
-      <section className="stat-grid">
-        <article className="stat-card">
-          <span>Leads totales</span>
-          <strong>{stats.totals.leads}</strong>
-          <small>Contactos recibidos desde formularios.</small>
-        </article>
-
-        <article className="stat-card">
-          <span>Clientes totales</span>
-          <strong>{stats.totals.clients}</strong>
-          <small>Clientes cargados en el CRM.</small>
-        </article>
-
-        <article className="stat-card">
-          <span>Notas totales</span>
-          <strong>{stats.totals.notes}</strong>
-          <small>Notas internas creadas por usuarios.</small>
-        </article>
-
-        <article className="stat-card">
-          <span>Tasa de conversión</span>
-          <strong>{formatPercent(stats.performance.conversionRate)}</strong>
-          <small>Leads cerrados sobre el total.</small>
-        </article>
-      </section>
-
-      <section className="grid">
-        <article className="card">
-          <div className="card-header">
-            <div>
-              <p className="eyebrow">Actividad</p>
-              <h3>Actividad</h3>
-            </div>
-          </div>
-
-          <div className="metric-list">
-            <div className="metric-row">
-              <span>Leads creados hoy</span>
-              <strong>{stats.activity.leadsCreatedToday}</strong>
-            </div>
-
-            <div className="metric-row">
-              <span>Leads creados este mes</span>
-              <strong>{stats.activity.leadsCreatedThisMonth}</strong>
-            </div>
-
-            <div className="metric-row">
-              <span>Leads cerrados</span>
-              <strong>{stats.performance.closedLeads}</strong>
-            </div>
-
-            <div className="metric-row">
-              <span>Leads perdidos</span>
-              <strong>{stats.performance.lostLeads}</strong>
-            </div>
-
-            <div className="metric-row">
-              <span>Tasa de pérdida</span>
-              <strong>{formatPercent(stats.performance.lostRate)}</strong>
-            </div>
-          </div>
-        </article>
-
-        <article className="card">
-          <div className="card-header">
-            <div>
-              <p className="eyebrow">Estados</p>
-              <h3>Leads por estado</h3>
-            </div>
-          </div>
-
-          <div className="bar-list">
-            {stats.leadsByStatus.map((item) => (
-              <div className="bar-row" key={item.status}>
-                <div className="bar-label">
-                  <span>{getStatusLabel(item.status)}</span>
-                  <strong>{item.count}</strong>
-                </div>
-
-                <div className="bar-track">
-                  <div
-                    className="bar-fill"
-                    style={{
-                      width: getBarWidth(item.count, maxStatusCount),
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </article>
-      </section>
-
-      <section className="grid">
-        <article className="card">
-          <div className="card-header">
-            <div>
-              <p className="eyebrow">Origen</p>
-              <h3>Leads por origen</h3>
-            </div>
-          </div>
-
-          <div className="bar-list">
+      <div className="dashboard-row dashboard-row--sources">
+        <DashboardPanel id="source-title" title="Leads por origen">
+          <div className="dashboard-bars">
             {stats.leadsBySource.map((item) => (
-              <div className="bar-row" key={item.source}>
-                <div className="bar-label">
-                  <span>{getSourceLabel(item.source)}</span>
-                  <strong>{item.count}</strong>
-                </div>
-
-                <div className="bar-track">
-                  <div
-                    className="bar-fill"
-                    style={{
-                      width: getBarWidth(item.count, maxSourceCount),
-                    }}
-                  />
-                </div>
-              </div>
+              <DashboardBar
+                key={item.source}
+                label={getSourceLabel(item.source)}
+                count={item.count}
+                width={getBarWidth(item.count, maxSourceCount)}
+              />
             ))}
           </div>
-        </article>
+        </DashboardPanel>
 
-        <article className="card">
-          <div className="card-header">
-            <div>
-              <p className="eyebrow">Recientes</p>
-              <h3>Leads recientes</h3>
-            </div>
-          </div>
-
-          <div className="table-wrapper">
-            <table className="data-table">
+        <DashboardPanel id="recent-title" title="Leads recientes">
+          <div className="dashboard-table-wrapper">
+            <table className="dashboard-table" aria-labelledby="recent-title">
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Nombre</th>
-                  <th>Estado</th>
-                  <th>Origen</th>
+                  <th scope="col">ID</th>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">Origen</th>
                 </tr>
               </thead>
 
@@ -271,8 +206,8 @@ export function DashboardPage() {
               </tbody>
             </table>
           </div>
-        </article>
-      </section>
+        </DashboardPanel>
+      </div>
     </div>
   );
 }

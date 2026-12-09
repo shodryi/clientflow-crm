@@ -1,6 +1,4 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -10,19 +8,7 @@ import {
 import { apiRequest } from "../lib/api";
 import { getToken, removeToken, saveToken } from "../lib/auth-storage";
 import type { LoginResponse, MeResponse, User } from "../types/auth";
-
-// Datos disponibles desde cualquier componente que use useAuth().
-type AuthContextValue = {
-  user: User | null;
-  token: string | null;
-  isAuthenticated: boolean;
-  isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
-};
-
-// Creamos el contexto de autenticación.
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext, type AuthContextValue } from "./auth-context";
 
 // Provider que envuelve toda la app.
 // Se encarga de mantener usuario/token en memoria.
@@ -92,15 +78,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-// Hook personalizado para usar auth en componentes.
-export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
-  }
-
-  return context;
 }

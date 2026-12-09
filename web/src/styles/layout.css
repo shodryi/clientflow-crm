@@ -1,0 +1,273 @@
+.workspace-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+
+/* La marca conserva su tipografía aprobada; la interfaz usa Plex Sans. */
+.workspace-main,
+.workspace-nav,
+.workspace-nav-heading,
+.workspace-account {
+  font-family: var(--font-sans);
+}
+
+.workspace-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 30px 16px 20px;
+  overflow-y: auto;
+  background: #efeee8;
+  border-right: 1px solid var(--color-border);
+}
+
+.workspace-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 10px 40px;
+  color: var(--color-forest);
+}
+
+.workspace-symbol {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+
+.workspace-brand-text strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.8px;
+}
+
+.workspace-brand-text small {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+}
+
+.workspace-nav-heading {
+  margin: 0 14px 12px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.workspace-nav {
+  display: grid;
+  gap: 5px;
+}
+
+.workspace-nav a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  background-color: transparent;
+  color: var(--color-charcoal);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Indicador decorativo: la selección pertenece exclusivamente al router. */
+.workspace-nav a::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  border: 1px solid var(--interaction-indicator-border);
+  border-radius: 3px;
+  background-color: transparent;
+  transition:
+    background-color var(--interaction-duration) var(--interaction-easing),
+    border-color var(--interaction-duration) var(--interaction-easing);
+}
+
+.workspace-nav a[aria-current="page"] {
+  color: var(--interaction-forest);
+  background-color: var(--interaction-surface);
+  border-left-color: var(--interaction-forest);
+}
+
+.workspace-nav a[aria-current="page"]::before {
+  border-color: var(--interaction-forest);
+  background-color: var(--interaction-forest);
+}
+
+@media (hover: hover) {
+  .workspace-nav a:not([aria-current="page"]):hover {
+    color: var(--interaction-forest);
+    background-color: var(--interaction-surface);
+    border-left-color: var(--interaction-forest);
+  }
+}
+
+.workspace-nav a:focus-visible {
+  box-shadow: 0 0 0 4px var(--interaction-focus-ring);
+}
+
+.workspace-account {
+  display: grid;
+  gap: 14px;
+  margin-top: auto;
+  padding: 20px 10px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.workspace-user {
+  display: grid;
+  gap: 6px;
+  padding-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.workspace-user-label {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.workspace-user strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.workspace-account .workspace-logout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #e0b9b1;
+  border-radius: 4px;
+  background: #f4e1dc;
+  color: #963f36;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.workspace-account .workspace-logout:not(:disabled):not([aria-disabled="true"]) {
+  transition:
+    background-color var(--interaction-duration) var(--interaction-easing),
+    border-color var(--interaction-duration) var(--interaction-easing),
+    color var(--interaction-duration) var(--interaction-easing);
+}
+
+@media (hover: hover) {
+  .workspace-account .workspace-logout:not(:disabled):not([aria-disabled="true"]):hover {
+    background-color: #edc4ba;
+    border-color: #d49b90;
+    color: #7e3029;
+  }
+}
+
+.workspace-account .workspace-logout:not(:disabled):not([aria-disabled="true"]):active {
+  background-color: #e5b2a7;
+  border-color: #d49b90;
+  color: #7e3029;
+}
+
+.workspace-logout svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+}
+
+.workspace-main {
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+}
+
+.workspace-topbar {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-white);
+}
+
+.workspace-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.workspace-breadcrumb [aria-current="page"] {
+  color: var(--color-charcoal);
+  font-weight: 600;
+}
+
+.workspace-api-status {
+  flex: 0 0 auto;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.workspace-api-status.api-status-online { color: var(--color-forest); }
+.workspace-api-status.api-status-offline { color: #991b1b; }
+.workspace-api-status.api-status-checking { color: #84642f; }
+
+.workspace-topbar .workspace-api-status::before {
+  width: 6px;
+  height: 6px;
+}
+
+.workspace-main .workspace-content {
+  padding: 28px;
+}
+
+@media (max-width: 1100px) {
+  .workspace-shell { grid-template-columns: 208px minmax(0, 1fr); }
+  .workspace-topbar { padding-inline: 20px; }
+  .workspace-main .workspace-content { padding: 24px 20px; }
+}
+
+@media (max-width: 720px) {
+  .workspace-shell { grid-template-columns: minmax(0, 1fr); }
+  .workspace-main { height: auto; overflow-y: visible; }
+  .workspace-sidebar {
+    position: static;
+    height: auto;
+    padding: 20px 16px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .workspace-brand { margin: 0 0 22px; }
+  .workspace-nav-heading { margin-left: 0; }
+  .workspace-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-account {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    margin-top: 18px;
+    padding: 14px 0 0;
+  }
+  .workspace-main .workspace-content { padding: 22px 16px; }
+  .workspace-topbar { padding: 12px 16px; gap: 10px; }
+  .workspace-breadcrumb { gap: 7px; font-size: 11px; }
+  .workspace-api-status { font-size: 10px; }
+}
+
+@media (max-width: 360px) {
+  .workspace-nav a { padding-inline: 8px; gap: 8px; font-size: 12px; }
+}

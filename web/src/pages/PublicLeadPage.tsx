@@ -2,7 +2,10 @@ import { useState } from "react";
 import type { SyntheticEvent } from "react";
 import { Link } from "react-router";
 
-import { useAuth } from "../context/AuthContext";
+import { PublicBrand, BrandPattern } from "../components/public/PublicIdentity";
+import { PendingSpinner, SlowConnectionNotice } from "../components/public/PendingFeedback";
+import { usePendingNotice } from "../hooks/usePendingNotice";
+import { useAuth } from "../hooks/useAuth";
 import { ApiError, apiRequest } from "../lib/api";
 import type { Lead } from "../types/lead";
 
@@ -36,6 +39,7 @@ export function PublicLeadPage() {
   const [createdLead, setCreatedLead] = useState<Lead | null>(null);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const pendingNotice = usePendingNotice();
 
   // Limpia el formulario después de crear un lead.
   function clearForm(): void {
@@ -54,6 +58,7 @@ export function PublicLeadPage() {
       setError("");
       setCreatedLead(null);
       setIsSubmitting(true);
+      pendingNotice.start();
 
       // Armamos el body base con los campos obligatorios.
       const body: CreatePublicLeadBody = {
@@ -89,120 +94,118 @@ export function PublicLeadPage() {
         setError("No se pudo enviar la consulta. Intentá nuevamente.");
       }
     } finally {
+      pendingNotice.finish();
       setIsSubmitting(false);
     }
   }
 
   return (
-    <div className="public-lead-page">
-      <section className="public-lead-card">
-        <div className="public-lead-intro">
-          <div className="login-logo">C</div>
-
-          <div>
-            <p className="eyebrow">Formulario público</p>
-            <h1>Solicitá una consulta</h1>
-            <p>
-              Este formulario simula una landing page pública conectada con
-              ClientFlow API.
-            </p>
-          </div>
-        </div>
-
-        {error && <div className="error-box">{error}</div>}
-
-        {createdLead && (
-          <div className="success-box">
-            <strong>Consulta enviada correctamente.</strong>
-            <p>
-              Gracias, {createdLead.name}. Recibimos tu mensaje y será revisado desde
-              el panel interno de ClientFlow.
-            </p>
-
-            {isAuthenticated && (
-              <Link className="secondary-link" to={`/leads/${createdLead.id}`}>
-                Ver detalle del lead
-              </Link>
-            )}
-          </div>
+    <div className="public-surface public-consultation">
+      <header className="public-topbar">
+        <PublicBrand />
+        {isAuthenticated ? (
+          <Link className="public-link" to="/dashboard">Volver al dashboard</Link>
+        ) : (
+          <Link className="public-link" to="/login">Ir al inicio de sesión</Link>
         )}
+      </header>
+      <main className="consultation-layout">
+        <section className="consultation-intro" aria-labelledby="consultation-title">
+          <p className="public-section-label">Formulario público</p>
+          <h1 id="consultation-title">Enviá una consulta.</h1>
+          <p>Completá el formulario para probar cómo se registra una consulta en ClientFlow. Podés verla después desde el panel de leads.</p>
+          <BrandPattern />
+        </section>
+        <section className="consultation-form-zone" aria-label="Enviar una consulta">
+          {error && <div className="error-box public-feedback" role="alert">{error}</div>}
 
-        <form className="stack-form" onSubmit={handleSubmit}>
-          <label>
-            Nombre *
-            <input
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="Ej: Ana López"
-            />
-          </label>
+          {createdLead && (
+            <div className="success-box public-feedback" role="status">
+              <strong>Consulta enviada correctamente.</strong>
+              <p>
+                Gracias, {createdLead.name}. Recibimos tu mensaje y será revisado desde
+                el panel interno de ClientFlow.
+              </p>
 
-          <label>
-            Email *
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="ana@email.com"
-            />
-          </label>
-
-          <label>
-            Teléfono
-            <input
-              inputMode="tel"
-              value={phone}
-              onChange={(event) =>
-                setPhone(event.target.value.replace(/[^0-9+\s().-]/g, ""))
-              }
-              placeholder="+54 11 1234-5678"
-            />
-          </label>
-
-          <label>
-            Origen
-            <select
-              value={source}
-              onChange={(event) => setSource(event.target.value)}
-            >
-              <option value="website">Sitio web</option>
-              <option value="landing-page">Landing page</option>
-              <option value="instagram">Instagram</option>
-              <option value="linkedin">LinkedIn</option>
-              <option value="ads">Anuncios</option>
-              <option value="referral">Referido</option>
-            </select>
-          </label>
-
-          <label>
-            Mensaje *
-            <textarea
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              placeholder="Contame qué necesitás..."
-            />
-          </label>
-
-          <button
-            className="primary-button"
-            disabled={isSubmitting || !name.trim() || !email.trim() || !message.trim()}
-          >
-            {isSubmitting ? "Enviando..." : "Enviar consulta"}
-          </button>
-        </form>
-
-        <div className="public-lead-footer">
-          {isAuthenticated ? (
-            <Link className="secondary-link" to="/dashboard">
-              Volver al dashboard
-            </Link>
-          ) : (
-            <Link className="secondary-link" to="/login">
-              Ir al inicio de sesión
-            </Link>
+              {isAuthenticated && (
+                <Link className="public-link" to={`/leads/${createdLead.id}`}>
+                  Ver detalle del lead
+                </Link>
+              )}
+            </div>
           )}
-        </div>
-      </section>
+
+          <form className="public-form consultation-form" onSubmit={handleSubmit}>
+            <div className="public-field-row">
+              <label>
+                Nombre *
+                <input
+                  value={name}
+                  aria-required="true"
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Ej: Ana López"
+                />
+              </label>
+              <label>
+                Email *
+                <input
+                  type="email"
+                  aria-required="true"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="ana@email.com"
+                />
+              </label>
+            </div>
+            <div className="public-field-row">
+              <label>
+                Teléfono
+                <input
+                  inputMode="tel"
+                  value={phone}
+                  onChange={(event) =>
+                    setPhone(event.target.value.replace(/[^0-9+\s().-]/g, ""))
+                  }
+                  placeholder="+54 11 1234-5678"
+                />
+              </label>
+              <label>
+                Origen
+                <select
+                  value={source}
+                  onChange={(event) => setSource(event.target.value)}
+                >
+                  <option value="website">Sitio web</option>
+                  <option value="landing-page">Landing page</option>
+                  <option value="instagram">Instagram</option>
+                  <option value="linkedin">LinkedIn</option>
+                  <option value="ads">Anuncios</option>
+                  <option value="referral">Referido</option>
+                </select>
+              </label>
+            </div>
+            <label>
+              Mensaje *
+              <textarea
+                value={message}
+                aria-required="true"
+                onChange={(event) => setMessage(event.target.value)}
+                placeholder="Contame qué necesitás..."
+              />
+            </label>
+
+            <div className="public-form-actions">
+              <button
+                className="primary-button public-submit"
+                disabled={isSubmitting || !name.trim() || !email.trim() || !message.trim()}
+              >
+                {isSubmitting ? <><PendingSpinner />Enviando...</> : "Enviar consulta"}
+              </button>
+            </div>
+            <SlowConnectionNotice visible={isSubmitting && pendingNotice.visible} consultation />
+          </form>
+        </section>
+      </main>
     </div>
   );
 }

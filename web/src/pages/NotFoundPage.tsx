@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
+import { BrandSymbol } from "../components/BrandSymbol";
 
 // Página para rutas inexistentes.
 // Evita redirigir silenciosamente al dashboard cuando la URL está mal.
@@ -10,7 +11,7 @@ export function NotFoundPage() {
   return (
     <div className="not-found-page">
       <section className="not-found-card">
-        <div className="login-logo">C</div>
+        <div className="not-found-symbol"><BrandSymbol /></div>
 
         <p className="eyebrow">404</p>
         <h1>Página no encontrada</h1>

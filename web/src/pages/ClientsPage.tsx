@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { Link } from "react-router";
 
+import { ClientFields } from "../components/clients/ClientFields";
+import { LeadArrow, LeadPanel } from "../components/leads/LeadPresentation";
 import { ApiError, apiRequest } from "../lib/api";
 import type { Client, CreateClientResponse } from "../types/client";
 
@@ -124,17 +126,12 @@ export function ClientsPage() {
   }
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <div>
-          <p className="eyebrow">Clientes</p>
-          <h2>Gestión de clientes</h2>
-        </div>
-      </div>
+    <div className="crm-page clients-page">
+      <header className="lead-page-heading"><h1>Gestión de clientes</h1></header>
 
       {loadError && (
-        <article className="error-box">
-          <h3>No se pudieron cargar los clientes</h3>
+        <article className="error-box lead-feedback" role="alert">
+          <h2>No se pudieron cargar los clientes</h2>
           <p>{loadError}</p>
         </article>
       )}
@@ -142,70 +139,53 @@ export function ClientsPage() {
       {!loadError && (
         <>
           {formError && (
-            <article className="error-box">
-              <h3>No se pudo crear el cliente</h3>
+            <article className="error-box lead-feedback" role="alert">
+              <h2>No se pudo crear el cliente</h2>
               <p>{formError}</p>
             </article>
           )}
+          {successMessage && <div className="success-box lead-feedback" role="status">{successMessage}</div>}
 
-          {successMessage && (
-            <div className="success-box">{successMessage}</div>
-          )}
-
-          <section className="detail-grid">
-            <article className="card">
-              <div className="card-header">
-                <div>
-                  <p className="eyebrow">Lista</p>
-                  <h3>Clientes registrados</h3>
-                </div>
-
-                <span className="muted-text">{clients.length} clientes</span>
-              </div>
+          <div className="clients-management-grid">
+            <section className="lead-panel leads-results" aria-labelledby="clients-list-title">
+              <header className="leads-results-header">
+                <h2 id="clients-list-title">Clientes registrados</h2>
+                <span className="lead-secondary">{clients.length} clientes</span>
+              </header>
 
               {isLoading ? (
-                <p>Cargando clientes...</p>
+                <p className="lead-empty-state" role="status">Cargando clientes...</p>
               ) : clients.length === 0 ? (
-                <p>No hay clientes cargados todavía.</p>
+                <p className="lead-empty-state">No hay clientes cargados todavía.</p>
               ) : (
-                <div className="table-wrapper">
-                  <table className="data-table">
+                <div className="leads-table-scroll" tabIndex={0} role="region" aria-label="Tabla de clientes, desplazamiento horizontal">
+                  <table className="leads-table clients-table" aria-labelledby="clients-list-title">
                     <thead>
                       <tr>
-                        <th>ID</th>
-                        <th>Cliente</th>
-                        <th>Empresa</th>
-                        <th>Teléfono</th>
-                        <th>Leads asociados</th>
-                        <th>Creado</th>
-                        <th>Acciones</th>
+                        <th scope="col">ID</th>
+                        <th scope="col">Cliente</th>
+                        <th scope="col">Empresa</th>
+                        <th scope="col">Teléfono</th>
+                        <th scope="col" className="lead-numeric">Leads asociados</th>
+                        <th scope="col">Creado</th>
+                        <th scope="col">Acciones</th>
                       </tr>
                     </thead>
-
                     <tbody>
                       {clients.map((client) => (
                         <tr key={client.id}>
-                          <td>{client.id}</td>
-
-                          <td>
+                          <td className="lead-id">{client.id}</td>
+                          <td className="lead-person">
                             <strong>{client.name}</strong>
                             <small>{client.email || "Sin email"}</small>
                           </td>
-
                           <td>{client.company || "—"}</td>
-
-                          <td>{client.phone || "—"}</td>
-
-                          <td>{client._count?.leads ?? 0}</td>
-
-                          <td>{formatDate(client.createdAt)}</td>
-
+                          <td className="client-phone">{client.phone || "—"}</td>
+                          <td className="lead-numeric">{client._count?.leads ?? 0}</td>
+                          <td className="lead-date">{formatDate(client.createdAt)}</td>
                           <td>
-                            <Link
-                              className="table-link"
-                              to={`/clients/${client.id}`}
-                            >
-                              Ver detalle
+                            <Link className="lead-detail-link" to={`/clients/${client.id}`}>
+                              Ver detalle<LeadArrow />
                             </Link>
                           </td>
                         </tr>
@@ -214,65 +194,27 @@ export function ClientsPage() {
                   </table>
                 </div>
               )}
-            </article>
+            </section>
 
-            <aside className="side-panel">
-              <article className="card">
-                <div className="card-header">
-                  <div>
-                    <p className="eyebrow">Crear</p>
-                    <h3>Nuevo cliente</h3>
-                  </div>
-                </div>
-
-                <form className="stack-form" onSubmit={handleCreateClient}>
-                  <label>
-                    Nombre *
-                    <input
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      placeholder="Ej: Estudio Creativo Sur"
-                    />
-                  </label>
-
-                  <label>
-                    Email
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="contacto@email.com"
-                    />
-                  </label>
-
-                  <label>
-                    Teléfono
-                    <input
-                      value={phone}
-                      onChange={(event) => setPhone(event.target.value)}
-                      placeholder="+54 11 5555-1234"
-                    />
-                  </label>
-
-                  <label>
-                    Empresa
-                    <input
-                      value={company}
-                      onChange={(event) => setCompany(event.target.value)}
-                      placeholder="Ej: Estudio Creativo"
-                    />
-                  </label>
-
+            <aside className="client-create-panel" aria-label="Creación de cliente">
+              <LeadPanel id="new-client-title" title="Nuevo cliente">
+                <form className="client-form" onSubmit={handleCreateClient}>
+                  <ClientFields
+                    name={name} email={email} phone={phone} company={company}
+                    onNameChange={setName} onEmailChange={setEmail}
+                    onPhoneChange={setPhone} onCompanyChange={setCompany}
+                    creating
+                  />
                   <button
-                    className="primary-button"
+                    className="primary-button crm-button client-form-submit"
                     disabled={isCreating || !name.trim()}
                   >
                     {isCreating ? "Creando..." : "Crear cliente"}
                   </button>
                 </form>
-              </article>
+              </LeadPanel>
             </aside>
-          </section>
+          </div>
         </>
       )}
     </div>

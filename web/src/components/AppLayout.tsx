@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import { apiRequest } from "../lib/api";
+import { BrandSymbol } from "./BrandSymbol";
 
 type ApiConnectionStatus = "checking" | "online" | "offline";
 
@@ -21,20 +22,19 @@ export function AppLayout() {
   const [apiStatus, setApiStatus] =
     useState<ApiConnectionStatus>("checking");
 
-  // Verifica si la API está disponible.
-  async function checkApiStatus(): Promise<void> {
-    try {
-      await apiRequest<HealthResponse>("/health");
-
-      setApiStatus("online");
-    } catch {
-      setApiStatus("offline");
-    }
-  }
-
   // Chequea la API al cargar el layout, al cambiar de ruta,
   // al volver a enfocar la ventana y cada 10 segundos.
   useEffect(() => {
+    // El callback pertenece a esta suscripción y se retira en su limpieza.
+    async function checkApiStatus(): Promise<void> {
+      try {
+        await apiRequest<HealthResponse>("/health");
+        setApiStatus("online");
+      } catch {
+        setApiStatus("offline");
+      }
+    }
+
     void checkApiStatus();
 
     const intervalId = window.setInterval(() => {
@@ -56,43 +56,66 @@ export function AppLayout() {
         ? "API no conectada"
         : "Verificando API...";
 
+  const section = location.pathname.split("/")[1];
+  const sectionTitle =
+    { dashboard: "Panel", leads: "Leads", clients: "Clientes", "public-lead": "Formulario público" }[
+      section
+    ] ?? "ClientFlow";
+  const isDetail = location.pathname.split("/").filter(Boolean).length > 1;
+
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <Link to="/dashboard" className="brand">
-          <span className="brand-mark">C</span>
-          <span>
-            <strong>ClientFlow</strong>
+    <div className="workspace-shell">
+      <aside className="workspace-sidebar">
+        <Link to="/dashboard" className="workspace-brand">
+          <BrandSymbol />
+          <span className="workspace-brand-text">
+            <strong>ClientFlow.</strong>
             <small>Mini CRM</small>
           </span>
         </Link>
 
-        <nav className="nav">
+        <p className="workspace-nav-heading" id="management-heading">Gestión</p>
+        <nav className="workspace-nav" aria-labelledby="management-heading">
           <NavLink to="/dashboard">Panel</NavLink>
           <NavLink to="/leads">Leads</NavLink>
           <NavLink to="/clients">Clientes</NavLink>
           <NavLink to="/public-lead">Formulario público</NavLink>
         </nav>
+
+        <footer className="workspace-account">
+          <div className="workspace-user">
+            <span className="workspace-user-label">Sesión iniciada</span>
+            <strong>{user?.name}</strong>
+          </div>
+          <button className="secondary-button workspace-logout" onClick={logout}>
+            Cerrar sesión
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M8 4H4v12h4m4-10 4 4-4 4m-5-4h9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </footer>
       </aside>
 
-      <main className="main">
-        <header className="topbar">
-          <div>
-            <p className={`eyebrow api-status api-status-${apiStatus}`}>
-              {apiStatusText}
-            </p>
-            <h1>ClientFlow Web</h1>
-          </div>
-
-          <div className="user-box">
-            <span>{user?.name}</span>
-            <button className="secondary-button" onClick={logout}>
-              Cerrar sesión
-            </button>
-          </div>
+      <main className="workspace-main">
+        <header className="workspace-topbar">
+          <nav className="workspace-breadcrumb" aria-label="Ruta actual">
+            <Link to="/dashboard">ClientFlow Web</Link>
+            <span aria-hidden="true">/</span>
+            {isDetail ? (
+              <>
+                <Link to={`/${section}`}>{sectionTitle}</Link>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">Detalle</span>
+              </>
+            ) : <span aria-current="page">{sectionTitle}</span>}
+          </nav>
+          <p className={`workspace-api-status api-status api-status-${apiStatus}`} role="status">
+            {apiStatusText}
+          </p>
         </header>
 
-        <section className="content">
+        {/* Reinicia la aparición por ruta, manteniendo sidebar y header montados. */}
+        <section className="content workspace-content" key={location.pathname}>
           <Outlet />
         </section>
       </main>
