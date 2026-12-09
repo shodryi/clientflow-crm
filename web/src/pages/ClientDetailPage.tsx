@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { ClientFields } from "../components/clients/ClientFields";
+import { LeadArrow, LeadPanel, LeadStatusBadge } from "../components/leads/LeadPresentation";
 import { ApiError, apiRequest } from "../lib/api";
-import { getSourceLabel, getStatusLabel } from "../lib/labels";
+import { getSourceLabel } from "../lib/labels";
 import type {
   ClientDetail,
   DeleteClientResponse,
@@ -189,23 +191,19 @@ export function ClientDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="page">
-        <article className="card">
-          <p>Cargando detalle del cliente...</p>
-        </article>
+      <div className="crm-page client-detail-page">
+        <div className="lead-panel lead-empty-state" role="status">Cargando detalle del cliente...</div>
       </div>
     );
   }
 
   if (error && !client) {
     return (
-      <div className="page">
-        <article className="card">
-          <h3>No se pudo cargar el cliente</h3>
+      <div className="crm-page client-detail-page">
+        <article className="lead-panel lead-empty-state" role="alert">
+          <h1>No se pudo cargar el cliente</h1>
           <p>{error}</p>
-          <Link className="secondary-link" to="/clients">
-            Volver a clientes
-          </Link>
+          <Link className="lead-back-link" to="/clients"><LeadArrow back />Volver a clientes</Link>
         </article>
       </div>
     );
@@ -213,193 +211,115 @@ export function ClientDetailPage() {
 
   if (!client) {
     return (
-      <div className="page">
-        <article className="card">
-          <p>Cliente no encontrado.</p>
-          <Link className="secondary-link" to="/clients">
-            Volver a clientes
-          </Link>
+      <div className="crm-page client-detail-page">
+        <article className="lead-panel lead-empty-state">
+          <h1>Cliente no encontrado.</h1>
+          <Link className="lead-back-link" to="/clients"><LeadArrow back />Volver a clientes</Link>
         </article>
       </div>
     );
   }
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <div>
-          <p className="eyebrow">Detalle del cliente</p>
-          <h2>{client.name}</h2>
-        </div>
-
-        <div className="actions-row">
-          <Link className="secondary-link" to="/clients">
-            Volver
-          </Link>
-
+    <div className="crm-page client-detail-page">
+      <header className="lead-detail-heading">
+        <Link className="lead-back-link" to="/clients"><LeadArrow back />Volver</Link>
+        <div className="lead-page-heading">
+          <h1>{client.name}</h1>
           <button
-            className="danger-button"
+            className="danger-button crm-button"
             disabled={isDeleting}
             onClick={handleDeleteClient}
           >
             {isDeleting ? "Borrando..." : "Borrar cliente"}
           </button>
         </div>
-      </div>
+      </header>
 
-      {error && <div className="error-box">{error}</div>}
+      {error && <div className="error-box lead-feedback" role="alert">{error}</div>}
+      {successMessage && <div className="success-box lead-feedback" role="status">{successMessage}</div>}
 
-      {successMessage && <div className="success-box">{successMessage}</div>}
-
-      <section className="detail-grid">
-        <article className="card">
-          <div className="card-header">
-            <div>
-              <p className="eyebrow">Información</p>
-              <h3>Datos del cliente</h3>
-            </div>
-          </div>
-
-          <div className="detail-list">
-            <div>
-              <span>Email</span>
-              <strong>{client.email || "Sin email"}</strong>
-            </div>
-
-            <div>
-              <span>Teléfono</span>
-              <strong>{client.phone || "Sin teléfono"}</strong>
-            </div>
-
-            <div>
-              <span>Empresa</span>
-              <strong>{client.company || "Sin empresa"}</strong>
-            </div>
-
-            <div>
-              <span>Creado</span>
-              <strong>{formatDateTime(client.createdAt)}</strong>
-            </div>
-
-            <div>
-              <span>Actualizado</span>
-              <strong>{formatDateTime(client.updatedAt)}</strong>
-            </div>
-          </div>
-        </article>
-
-        <aside className="side-panel">
-          <article className="card">
-            <div className="card-header">
+      <div className="client-detail-grid">
+        <div className="client-detail-main">
+          <LeadPanel id="client-information-title" title="Datos del cliente">
+            <dl className="lead-information">
+              <div><dt>Email</dt><dd>{client.email || "Sin email"}</dd></div>
+              <div><dt>Teléfono</dt><dd>{client.phone || "Sin teléfono"}</dd></div>
+              <div><dt>Empresa</dt><dd>{client.company || "Sin empresa"}</dd></div>
               <div>
-                <p className="eyebrow">Editar</p>
-                <h3>Editar cliente</h3>
+                <dt>Creado</dt>
+                <dd><time dateTime={client.createdAt}>{formatDateTime(client.createdAt)}</time></dd>
               </div>
-            </div>
+              <div>
+                <dt>Actualizado</dt>
+                <dd><time dateTime={client.updatedAt}>{formatDateTime(client.updatedAt)}</time></dd>
+              </div>
+            </dl>
+          </LeadPanel>
 
-            <form className="stack-form" onSubmit={handleUpdateClient}>
-              <label>
-                Nombre
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                />
-              </label>
+          <section className="lead-panel leads-results" aria-labelledby="client-leads-title">
+            <header className="leads-results-header">
+              <h2 id="client-leads-title">Leads asociados</h2>
+              <span className="lead-secondary">{client.leads.length} leads</span>
+            </header>
+            {client.leads.length === 0 ? (
+              <p className="lead-empty-state">Este cliente todavía no tiene leads asociados.</p>
+            ) : (
+              <div className="leads-table-scroll" tabIndex={0} role="region" aria-label="Leads asociados, desplazamiento horizontal">
+                <table className="leads-table client-associated-table" aria-labelledby="client-leads-title">
+                  <thead>
+                    <tr>
+                      <th scope="col">ID</th>
+                      <th scope="col">Lead</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Origen</th>
+                      <th scope="col">Creado</th>
+                      <th scope="col">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {client.leads.map((lead) => (
+                      <tr key={lead.id}>
+                        <td className="lead-id">{lead.id}</td>
+                        <td className="lead-person">
+                          <strong>{lead.name}</strong>
+                          <small>{lead.email}</small>
+                        </td>
+                        <td><LeadStatusBadge status={lead.status} /></td>
+                        <td>{getSourceLabel(lead.source)}</td>
+                        <td className="lead-date">{formatDateTime(lead.createdAt)}</td>
+                        <td>
+                          <Link className="lead-detail-link" to={`/leads/${lead.id}`}>
+                            Ver lead<LeadArrow />
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </div>
 
-              <label>
-                Email
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </label>
-
-              <label>
-                Teléfono
-                <input
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                />
-              </label>
-
-              <label>
-                Empresa
-                <input
-                  value={company}
-                  onChange={(event) => setCompany(event.target.value)}
-                />
-              </label>
-
+        <aside className="client-edit-panel" aria-label="Edición del cliente">
+          <LeadPanel id="edit-client-title" title="Editar cliente">
+            <form className="client-form" onSubmit={handleUpdateClient}>
+              <ClientFields
+                name={name} email={email} phone={phone} company={company}
+                onNameChange={setName} onEmailChange={setEmail}
+                onPhoneChange={setPhone} onCompanyChange={setCompany}
+              />
               <button
-                className="primary-button"
+                className="primary-button crm-button client-form-submit"
                 disabled={isUpdating || !name.trim()}
               >
                 {isUpdating ? "Guardando..." : "Guardar cambios"}
               </button>
             </form>
-          </article>
+          </LeadPanel>
         </aside>
-      </section>
-
-      <section className="card">
-        <div className="card-header">
-          <div>
-            <p className="eyebrow">Leads asociados</p>
-            <h3>Leads asociados</h3>
-          </div>
-
-          <span className="muted-text">{client.leads.length} leads</span>
-        </div>
-
-        {client.leads.length === 0 ? (
-          <p>Este cliente todavía no tiene leads asociados.</p>
-        ) : (
-          <div className="table-wrapper">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Lead</th>
-                  <th>Estado</th>
-                  <th>Origen</th>
-                  <th>Creado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {client.leads.map((lead) => (
-                  <tr key={lead.id}>
-                    <td>{lead.id}</td>
-
-                    <td>
-                      <strong>{lead.name}</strong>
-                      <small>{lead.email}</small>
-                    </td>
-
-                    <td>
-                      <span className={`status-badge status-${lead.status}`}>
-                        {getStatusLabel(lead.status)}
-                      </span>
-                    </td>
-
-                    <td>{getSourceLabel(lead.source)}</td>
-
-                    <td>{formatDateTime(lead.createdAt)}</td>
-
-                    <td>
-                      <Link className="table-link" to={`/leads/${lead.id}`}>
-                        Ver lead
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      </div>
     </div>
   );
 }

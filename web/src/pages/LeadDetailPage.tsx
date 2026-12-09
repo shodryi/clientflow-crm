@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { LeadArrow, LeadPanel, LeadStatusBadge } from "../components/leads/LeadPresentation";
+
 import { ApiError, apiRequest } from "../lib/api";
 import { getSourceLabel, getStatusLabel } from "../lib/labels";
 import type { Client } from "../types/client";
@@ -316,23 +318,21 @@ export function LeadDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="page">
-        <article className="card">
-          <p>Cargando detalle del lead...</p>
-        </article>
+      <div className="crm-page lead-detail-page">
+        <div className="lead-panel lead-empty-state" role="status">
+          Cargando detalle del lead...
+        </div>
       </div>
     );
   }
 
   if (error && !lead) {
     return (
-      <div className="page">
-        <article className="card">
-          <h3>No se pudo cargar el lead</h3>
+      <div className="crm-page lead-detail-page">
+        <article className="lead-panel lead-empty-state" role="alert">
+          <h1>No se pudo cargar el lead</h1>
           <p>{error}</p>
-          <Link className="secondary-link" to="/leads">
-            Volver a leads
-          </Link>
+          <Link className="lead-back-link" to="/leads"><LeadArrow back />Volver a leads</Link>
         </article>
       </div>
     );
@@ -340,136 +340,132 @@ export function LeadDetailPage() {
 
   if (!lead) {
     return (
-      <div className="page">
-        <article className="card">
-          <p>Lead no encontrado.</p>
-          <Link className="secondary-link" to="/leads">
-            Volver a leads
-          </Link>
+      <div className="crm-page lead-detail-page">
+        <article className="lead-panel lead-empty-state">
+          <h1>Lead no encontrado.</h1>
+          <Link className="lead-back-link" to="/leads"><LeadArrow back />Volver a leads</Link>
         </article>
       </div>
     );
   }
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <div>
-          <p className="eyebrow">Detalle del lead</p>
-          <h2>{lead.name}</h2>
-        </div>
-
-        <div className="actions-row">
-          <Link className="secondary-link" to="/leads">
-            Volver
-          </Link>
-
+    <div className="crm-page lead-detail-page">
+      <header className="lead-detail-heading">
+        <Link className="lead-back-link" to="/leads"><LeadArrow back />Volver</Link>
+        <div className="lead-page-heading">
+          <div className="lead-title-group">
+            <h1>{lead.name}</h1>
+            <LeadStatusBadge status={lead.status} />
+          </div>
           <button
-            className="danger-button"
+            className="danger-button crm-button"
             disabled={isDeletingLead}
             onClick={handleDeleteLead}
           >
             {isDeletingLead ? "Borrando..." : "Borrar lead"}
           </button>
         </div>
-      </div>
+      </header>
 
-      {error && <div className="error-box">{error}</div>}
+      {error && <div className="error-box lead-feedback" role="alert">{error}</div>}
+      {successMessage && <div className="success-box lead-feedback" role="status">{successMessage}</div>}
 
-      {successMessage && <div className="success-box">{successMessage}</div>}
-
-      <section className="detail-grid">
-        <article className="card">
-          <div className="card-header">
-            <div>
-              <p className="eyebrow">Información</p>
-              <h3>Datos del lead</h3>
-            </div>
-
-            <span className={`status-badge status-${lead.status}`}>
-              {getStatusLabel(lead.status)}
-            </span>
-          </div>
-
-          <div className="detail-list">
-            <div>
-              <span>Email</span>
-              <strong>{lead.email}</strong>
-            </div>
-
-            <div>
-              <span>Teléfono</span>
-              <strong>{lead.phone || "Sin teléfono"}</strong>
-            </div>
-
-            <div>
-              <span>Origen</span>
-              <strong>{getSourceLabel(lead.source)}</strong>
-            </div>
-
-            <div>
-              <span>Cliente</span>
-              <strong>{lead.client?.name ?? "Sin cliente asociado"}</strong>
-            </div>
-
-            <div>
-              <span>Creado</span>
-              <strong>{formatDateTime(lead.createdAt)}</strong>
-            </div>
-
-            <div>
-              <span>Actualizado</span>
-              <strong>{formatDateTime(lead.updatedAt)}</strong>
-            </div>
-          </div>
-
-          <div className="message-box">
-            <span>Mensaje</span>
-            <p>{lead.message}</p>
-          </div>
-        </article>
-
-        <aside className="side-panel">
-          <article className="card">
-            <div className="card-header">
+      <div className="lead-detail-grid">
+        <div className="lead-detail-main">
+          <LeadPanel id="lead-information-title" title="Datos del lead">
+            <dl className="lead-information">
+              <div><dt>Email</dt><dd>{lead.email}</dd></div>
+              <div><dt>Teléfono</dt><dd>{lead.phone || "Sin teléfono"}</dd></div>
+              <div><dt>Origen</dt><dd>{getSourceLabel(lead.source)}</dd></div>
+              <div><dt>Cliente</dt><dd>{lead.client?.name ?? "Sin cliente asociado"}</dd></div>
               <div>
-                <p className="eyebrow">Estado</p>
-                <h3>Cambiar estado</h3>
+                <dt>Creado</dt>
+                <dd><time dateTime={lead.createdAt}>{formatDateTime(lead.createdAt)}</time></dd>
               </div>
-            </div>
+              <div>
+                <dt>Actualizado</dt>
+                <dd><time dateTime={lead.updatedAt}>{formatDateTime(lead.updatedAt)}</time></dd>
+              </div>
+            </dl>
+            <section className="lead-message" aria-labelledby="lead-message-title">
+              <h3 id="lead-message-title">Mensaje</h3>
+              <p>{lead.message}</p>
+            </section>
+          </LeadPanel>
 
-            <form className="stack-form" onSubmit={handleUpdateStatus}>
+          <LeadPanel id="lead-notes-title" title="Notas internas">
+            <form className="lead-note-form" onSubmit={handleCreateNote}>
+              <label htmlFor="lead-note-content">Nueva nota</label>
+              <textarea
+                id="lead-note-content"
+                aria-required="true"
+                placeholder="Escribí una nota interna sobre este lead..."
+                value={noteContent}
+                onChange={(event) => setNoteContent(event.target.value)}
+              />
+              <div className="lead-note-actions">
+                <button
+                  className="primary-button crm-button"
+                  disabled={isCreatingNote || !noteContent.trim()}
+                >
+                  {isCreatingNote ? "Creando..." : "Crear nota"}
+                </button>
+              </div>
+            </form>
+
+            {notes.length === 0 ? (
+              <p className="lead-notes-empty">Este lead todavía no tiene notas.</p>
+            ) : (
+              <ol className="lead-timeline">
+                {notes.map((note) => (
+                  <li key={note.id}>
+                    <article className="lead-note">
+                      <div className="lead-note-body">
+                        <p>{note.content}</p>
+                        <div className="lead-note-meta">
+                          <span>{note.user?.name ?? "Usuario desconocido"}</span>
+                          <span aria-hidden="true">·</span>
+                          <time dateTime={note.createdAt}>{formatDateTime(note.createdAt)}</time>
+                        </div>
+                      </div>
+                      <button
+                        className="text-danger-button crm-button lead-note-delete"
+                        onClick={() => handleDeleteNote(note.id)}
+                      >
+                        Borrar
+                      </button>
+                    </article>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </LeadPanel>
+        </div>
+
+        <aside className="lead-actions" aria-label="Acciones del lead">
+          <LeadPanel id="lead-status-title" title="Cambiar estado">
+            <form className="lead-action-form" onSubmit={handleUpdateStatus}>
               <label>
                 Estado
                 <select
                   value={selectedStatus}
-                  onChange={(event) =>
-                    setSelectedStatus(event.target.value as LeadStatus)
-                  }
+                  aria-required="true"
+                  onChange={(event) => setSelectedStatus(event.target.value as LeadStatus)}
                 >
                   {statusOptions.map((status) => (
-                    <option key={status} value={status}>
-                      {getStatusLabel(status)}
-                    </option>
+                    <option key={status} value={status}>{getStatusLabel(status)}</option>
                   ))}
                 </select>
               </label>
-
-              <button className="primary-button" disabled={isSavingStatus}>
+              <button className="primary-button crm-button" disabled={isSavingStatus}>
                 {isSavingStatus ? "Guardando..." : "Guardar estado"}
               </button>
             </form>
-          </article>
+          </LeadPanel>
 
-          <article className="card">
-            <div className="card-header">
-              <div>
-                <p className="eyebrow">Cliente</p>
-                <h3>Asociar cliente</h3>
-              </div>
-            </div>
-
-            <form className="stack-form" onSubmit={handleUpdateClient}>
+          <LeadPanel id="lead-client-title" title="Asociar cliente">
+            <form className="lead-action-form" onSubmit={handleUpdateClient}>
               <label>
                 Cliente
                 <select
@@ -478,69 +474,17 @@ export function LeadDetailPage() {
                 >
                   <option value="">Sin cliente</option>
                   {clients.map((client) => (
-                    <option key={client.id} value={client.id}>
-                      {client.name}
-                    </option>
+                    <option key={client.id} value={client.id}>{client.name}</option>
                   ))}
                 </select>
               </label>
-
-              <button className="primary-button" disabled={isSavingClient}>
+              <button className="primary-button crm-button" disabled={isSavingClient}>
                 {isSavingClient ? "Guardando..." : "Guardar cliente"}
               </button>
             </form>
-          </article>
+          </LeadPanel>
         </aside>
-      </section>
-
-      <section className="card">
-        <div className="card-header">
-          <div>
-            <p className="eyebrow">Notas</p>
-            <h3>Notas internas</h3>
-          </div>
-        </div>
-
-        <form className="note-form" onSubmit={handleCreateNote}>
-          <textarea
-            placeholder="Escribí una nota interna sobre este lead..."
-            value={noteContent}
-            onChange={(event) => setNoteContent(event.target.value)}
-          />
-
-          <button
-            className="primary-button"
-            disabled={isCreatingNote || !noteContent.trim()}
-          >
-            {isCreatingNote ? "Creando..." : "Crear nota"}
-          </button>
-        </form>
-
-        <div className="notes-list">
-          {notes.length === 0 ? (
-            <p className="muted-text">Este lead todavía no tiene notas.</p>
-          ) : (
-            notes.map((note) => (
-              <article className="note-card" key={note.id}>
-                <div>
-                  <p>{note.content}</p>
-                  <small>
-                    {note.user?.name ?? "Usuario desconocido"} ·{" "}
-                    {formatDateTime(note.createdAt)}
-                  </small>
-                </div>
-
-                <button
-                  className="text-danger-button"
-                  onClick={() => handleDeleteNote(note.id)}
-                >
-                  Borrar
-                </button>
-              </article>
-            ))
-          )}
-        </div>
-      </section>
+      </div>
     </div>
   );
 }

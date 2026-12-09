@@ -1,0 +1,49 @@
+/* Fuente única de color para barras y etiquetas de estado de leads.
+   Los componentes conservan sus dimensiones, tipografía y microinteracciones. */
+:root {
+  --lead-status-new: #686C91;
+  --lead-status-new-text: #ffffff;
+  --lead-status-contacted: #517a83;
+  --lead-status-contacted-text: #ffffff;
+  --lead-status-quoted: #c7a36b;
+  --lead-status-quoted-text: #202923;
+  --lead-status-closed: #23483c;
+  --lead-status-closed-text: #ffffff;
+  --lead-status-lost: #bc8071;
+  --lead-status-lost-text: #202923;
+}
+
+.status-badge.status-new,
+.lead-status.lead-status--new,
+.dashboard-bar-fill.dashboard-bar-fill--new {
+  background-color: var(--lead-status-new);
+  color: var(--lead-status-new-text);
+}
+
+.status-badge.status-contacted,
+.lead-status.lead-status--contacted,
+.dashboard-bar-fill.dashboard-bar-fill--contacted {
+  background-color: var(--lead-status-contacted);
+  color: var(--lead-status-contacted-text);
+}
+
+.status-badge.status-quoted,
+.lead-status.lead-status--quoted,
+.dashboard-bar-fill.dashboard-bar-fill--quoted {
+  background-color: var(--lead-status-quoted);
+  color: var(--lead-status-quoted-text);
+}
+
+.status-badge.status-closed,
+.lead-status.lead-status--closed,
+.dashboard-bar-fill.dashboard-bar-fill--closed {
+  background-color: var(--lead-status-closed);
+  color: var(--lead-status-closed-text);
+}
+
+.status-badge.status-lost,
+.lead-status.lead-status--lost,
+.dashboard-bar-fill.dashboard-bar-fill--lost {
+  background-color: var(--lead-status-lost);
+  color: var(--lead-status-lost-text);
+}

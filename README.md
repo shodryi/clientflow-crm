@@ -44,10 +44,13 @@ Actualmente incluye:
 - [Endpoints principales](#endpoints-principales)
 - [Instalación local](#instalación-local)
 - [Variables de entorno](#variables-de-entorno)
+- [Cómo ejecutar el backend](#cómo-ejecutar-el-backend)
+- [Cómo ejecutar el frontend](#cómo-ejecutar-el-frontend)
 - [Seed de datos demo](#seed-de-datos-demo)
 - [Reset automático de la demo](#reset-automático-de-la-demo)
 - [Scripts disponibles](#scripts-disponibles)
-- [Validaciones-y-manejo-de-errores](#validaciones-y-manejo-de-errores)
+- [Pruebas automatizadas del frontend](#pruebas-automatizadas-del-frontend)
+- [Validaciones y manejo de errores](#validaciones-y-manejo-de-errores)
 - [Seguridad](#seguridad)
 - [Objetivo de portfolio](#objetivo-de-portfolio)
 - [Autor](#autor)
@@ -179,6 +182,24 @@ Perdido
 - Detección visual de conexión con la API.
 - Mensajes de error en español.
 - Interfaz conectada completamente al backend.
+
+El frontend cuenta con un sistema de diseño propio de tema claro, componentes
+presentacionales reutilizables y CSS modular. Incluye colores semánticos
+compartidos, fuentes IBM Plex Sans e IBM Plex Mono alojadas localmente,
+microinteracciones con soporte de movimiento reducido y controles accesibles
+mediante etiquetas, foco visible y mensajes de estado. Las composiciones se
+adaptan a escritorio y móvil; las tablas conservan sus datos con desplazamiento
+horizontal interno cuando hace falta.
+
+El login y el formulario público muestran un spinner durante la solicitud y un
+aviso informativo si sigue pendiente después de 5000 ms. El aviso desaparece al
+finalizar y su temporizador se cancela al desmontar la pantalla; no añade
+reintentos ni solicitudes para mantener activo el servidor.
+
+La carga de leads invalida las solicitudes anteriores cuando cambian los filtros
+o se desmonta la página. Sus respuestas tardías no pueden sobrescribir los
+resultados, la paginación, los errores ni el estado de carga vigente, sin cambiar
+la frecuencia de solicitudes ni incorporar debounce o caché.
 
 ## Tecnologías utilizadas
 
@@ -564,6 +585,12 @@ Desde la raíz del proyecto:
 npm run dev
 ```
 
+Inicia el backend con `tsx watch`, que vuelve a ejecutarlo al cambiar el código.
+
+```bash
+npm run build
+```
+
 Compila TypeScript a JavaScript en `dist/`.
 
 ```bash
@@ -619,6 +646,33 @@ npm run preview
 ```
 
 Previsualiza la build de producción localmente.
+
+```bash
+npm run lint
+npx tsc -b
+```
+
+Ejecutan ESLint y la comprobación de TypeScript por separado. `build` también
+comprueba los tipos antes de generar la salida de Vite.
+
+## Pruebas automatizadas del frontend
+
+Desde `web/`, con sus dependencias instaladas:
+
+```bash
+node --test tests/pending-notice.test.mjs tests/leads-concurrency.test.mjs
+```
+
+Hay **22 pruebas**: ocho del temporizador del aviso de conexión lenta y catorce
+de concurrencia de leads. Usan relojes simulados y promesas controladas para
+comprobar el umbral de espera, la limpieza y la protección frente a respuestas
+obsoletas, incluidos errores y desmontaje.
+
+Se ejecutan con el runner nativo de Node.js; las pruebas del temporizador importan
+TypeScript directamente. El entorno verificado es Node.js 25.8.0. No requieren
+API ni base de datos, no modifican producción y no constituyen pruebas de extremo
+a extremo de la interfaz. Los requisitos y el alcance de cada suite están en la
+[documentación técnica del frontend](web/README.md#pruebas-automatizadas).
 
 ## Validaciones y manejo de errores
 

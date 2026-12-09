@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router";
 
+import { LeadDetailLink, LeadSearchIcon, LeadStatusBadge } from "../components/leads/LeadPresentation";
 import { ApiError, apiRequest } from "../lib/api";
 import {
   getSortByLabel,
@@ -124,6 +124,9 @@ export function LeadsPage() {
 
   // Cargamos leads cada vez que cambian filtros, ordenamiento o paginación.
   useEffect(() => {
+    // La limpieza invalida esta carga cuando cambian los filtros o se desmonta.
+    let isCurrent = true;
+
     async function loadLeads() {
       try {
         setError("");
@@ -143,9 +146,13 @@ export function LeadsPage() {
           auth: true,
         });
 
+        if (!isCurrent) return;
+
         setLeads(response.data);
         setPagination(response.pagination);
       } catch (err) {
+        if (!isCurrent) return;
+
         setLeads([]);
         setPagination({
           total: 0,
@@ -162,11 +169,15 @@ export function LeadsPage() {
           setError("No se pudieron cargar los leads.");
         }
       } finally {
-        setIsLoadingLeads(false);
+        if (isCurrent) setIsLoadingLeads(false);
       }
     }
 
     loadLeads();
+
+    return () => {
+      isCurrent = false;
+    };
   }, [page, limit, search, status, clientId, sortBy, sortOrder]);
 
   // Mapa para encontrar rápido el nombre del cliente según clientId.
@@ -192,20 +203,18 @@ export function LeadsPage() {
   }
 
   return (
-    <div className="page">
-      <div className="page-header">
-        <div>
-          <p className="eyebrow">Leads</p>
-          <h2>Gestión de leads</h2>
-        </div>
-
-        <button className="secondary-button" onClick={clearFilters}>
-          Limpiar filtros
-        </button>
-      </div>
+    <div className="crm-page leads-page">
+      <header className="lead-page-heading">
+        <h1>Gestión de leads</h1>
+        {error && (
+          <button className="secondary-button crm-button" onClick={clearFilters}>
+            Limpiar filtros
+          </button>
+        )}
+      </header>
 
       {error && (
-        <article className="error-box">
+        <article className="error-box lead-feedback" role="alert">
           <h3>No se pudieron cargar los leads</h3>
           <p>{error}</p>
         </article>
@@ -213,20 +222,21 @@ export function LeadsPage() {
 
       {!error && (
         <>
-          <section className="card">
-            <div className="filters-grid">
-              <label>
-                Buscar
-                <input
-                  type="search"
-                  placeholder="Nombre, email, mensaje u origen"
-                  value={search}
-                  onChange={(event) =>
-                    handleFilterChange(() => setSearch(event.target.value))
-                  }
-                />
-              </label>
+          <section className="lead-panel leads-toolbar" aria-label="Búsqueda y filtros de leads">
+            <label className="leads-search">
+              <span className="lead-sr-only">Buscar</span>
+              <LeadSearchIcon />
+              <input
+                type="search"
+                placeholder="Nombre, email, mensaje u origen"
+                value={search}
+                onChange={(event) =>
+                  handleFilterChange(() => setSearch(event.target.value))
+                }
+              />
+            </label>
 
+            <div className="leads-filter-row">
               <label>
                 Estado
                 <select
@@ -310,38 +320,38 @@ export function LeadsPage() {
                   <option value={20}>20</option>
                 </select>
               </label>
+              <button className="secondary-button crm-button leads-clear" onClick={clearFilters}>
+                Limpiar filtros
+              </button>
             </div>
           </section>
 
-          <section className="card">
-            <div className="table-topbar">
-              <div>
-                <p className="eyebrow">Resultados</p>
-                <h3>{pagination.total} leads encontrados</h3>
-              </div>
+          <section className="lead-panel leads-results" aria-labelledby="leads-results-title">
+            <header className="leads-results-header">
+              <h2 id="leads-results-title">{pagination.total} leads encontrados</h2>
 
-              <span className="muted-text">
+              <span className="lead-secondary">
                 Página {pagination.page} de {pagination.totalPages || 1}
               </span>
-            </div>
+            </header>
 
             {isLoadingLeads ? (
-              <p>Cargando leads...</p>
+              <p className="lead-empty-state" role="status">Cargando leads...</p>
             ) : leads.length === 0 ? (
-              <p>No hay leads para los filtros seleccionados.</p>
+              <p className="lead-empty-state">No hay leads para los filtros seleccionados.</p>
             ) : (
-              <div className="table-wrapper">
-                <table className="data-table">
+              <div className="leads-table-scroll" tabIndex={0} role="region" aria-label="Tabla de leads, desplazamiento horizontal">
+                <table className="leads-table" aria-labelledby="leads-results-title">
                   <thead>
                     <tr>
-                      <th>ID</th>
-                      <th>Lead</th>
-                      <th>Estado</th>
-                      <th>Origen</th>
-                      <th>Cliente</th>
-                      <th>Notas</th>
-                      <th>Creado</th>
-                      <th>Acciones</th>
+                      <th scope="col">ID</th>
+                      <th scope="col">Lead</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col">Origen</th>
+                      <th scope="col">Cliente</th>
+                      <th scope="col" className="lead-numeric">Notas</th>
+                      <th scope="col">Creado</th>
+                      <th scope="col">Acciones</th>
                     </tr>
                   </thead>
 
@@ -353,36 +363,27 @@ export function LeadsPage() {
 
                       return (
                         <tr key={lead.id}>
-                          <td>{lead.id}</td>
+                          <td className="lead-id">{lead.id}</td>
 
-                          <td>
+                          <td className="lead-person">
                             <strong>{lead.name}</strong>
                             <small>{lead.email}</small>
                           </td>
 
                           <td>
-                            <span
-                              className={`status-badge status-${lead.status}`}
-                            >
-                              {getStatusLabel(lead.status)}
-                            </span>
+                            <LeadStatusBadge status={lead.status} />
                           </td>
 
                           <td>{getSourceLabel(lead.source)}</td>
 
                           <td>{client?.name ?? "Sin cliente"}</td>
 
-                          <td>{lead._count?.notes ?? 0}</td>
+                          <td className="lead-numeric">{lead._count?.notes ?? 0}</td>
 
-                          <td>{formatDate(lead.createdAt)}</td>
+                          <td className="lead-date">{formatDate(lead.createdAt)}</td>
 
                           <td>
-                            <Link
-                              className="table-link"
-                              to={`/leads/${lead.id}`}
-                            >
-                              Ver detalle
-                            </Link>
+                            <LeadDetailLink id={lead.id} />
                           </td>
                         </tr>
                       );
@@ -392,9 +393,9 @@ export function LeadsPage() {
               </div>
             )}
 
-            <div className="pagination-bar">
+            <footer className="leads-pagination">
               <button
-                className="secondary-button"
+                className="secondary-button crm-button"
                 disabled={!pagination.hasPreviousPage || isLoadingLeads}
                 onClick={() => setPage((currentPage) => currentPage - 1)}
               >
@@ -408,13 +409,13 @@ export function LeadsPage() {
               </span>
 
               <button
-                className="secondary-button"
+                className="secondary-button crm-button"
                 disabled={!pagination.hasNextPage || isLoadingLeads}
                 onClick={() => setPage((currentPage) => currentPage + 1)}
               >
                 Siguiente
               </button>
-            </div>
+            </footer>
           </section>
         </>
       )}
